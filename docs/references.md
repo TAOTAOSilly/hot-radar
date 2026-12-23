@@ -3,6 +3,7 @@
 ## 主参考项目
 
 - **仓库**：[Panniantong/Agent-Reach](https://github.com/Panniantong/Agent-Reach)
+- **离线速览**：[reference-Agent-Reach-离线速览.md](reference-Agent-Reach-离线速览.md)（2026-12-23 根据 README 整理，断网也能看）
 - **一句话**：给 AI Agent 装上「眼睛」，用一个 CLI 搜和读 Twitter / Reddit / YouTube / GitHub / Bilibili / 小红书等，目标是零 API 费。
 - **语言 / License**：Python；MIT
 - **官网**：https://agent-reach.ai
