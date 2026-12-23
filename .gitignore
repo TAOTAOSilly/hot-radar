@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# 本地环境 / 编辑器
+.idea/
+.vscode/
+.env
+*.log
+
+# 数据（只保留占位）
+data/*
+!data/.gitkeep
+*.db
+*.sqlite
+*.sqlite3
