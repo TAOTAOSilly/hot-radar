@@ -6,7 +6,7 @@
 
 ## 一句话
 
-从 GitHub、Hacker News、Reddit 抓近三个月热门条目 → 清洗、去重 → SQLite → BM25 搜索 / 时间窗 / 排序 → CLI / 日报 →（可选）带链接的 RAG 回答 / MCP 工具。
+从 GitHub、Hacker News、B站抓近三个月热门条目 → 清洗、去重 → SQLite → BM25 搜索 / 时间窗 / 排序 → CLI / 日报 →（可选）带链接的 RAG 回答 / MCP 工具。
 
 参考项目：[Panniantong/Agent-Reach](https://github.com/Panniantong/Agent-Reach)（MIT）。本项目是受它启发的独立实现，不是官方项目，也不冒充它。
 
@@ -14,7 +14,7 @@
 
 - **语言**：Python 3.11
 - **存储**：SQLite（标准库 `sqlite3`）
-- **数据源**：GitHub、Hacker News、Reddit
+- **数据源**：GitHub、Hacker News、B站（bilibili）
 - **检索**：先手写 BM25（不用现成搜索库）
 - **界面**：先 CLI；界面 / RAG / MCP 留到后面
 - **节奏**：每天 5–6 小时；上机 Java 另算，不在这个仓库里

@@ -19,12 +19,12 @@
 
 - 我们做的是 **hot-radar**，只是受 Agent-Reach 启发，不是复制它，也不是官方项目。README 开头写明了 inspired by。
 - README 特别提醒：PyPI 上同名的 `agent-reach` 是另一个无关项目；不要按第三方教程乱装。
-- 它做的平台远比我们多。我们只做 3 个源：GitHub、Hacker News、Reddit。
+- 它做的平台远比我们多。我们只做 3 个源：GitHub、Hacker News、B站。
 
 ## 和我们的对应
 
 | Agent-Reach | hot-radar |
 |---|---|
 | 多平台「搜索 / 读取」工具链 | 3 个源的「抓取 → 去重 → 检索 → 评测」 |
-| 零 API 费、靠 CLI 与本地登录 | 先用公开 API（GitHub / HN Algolia / Reddit OAuth） |
+| 零 API 费、靠 CLI 与本地登录 | 先用公开接口（GitHub / HN Algolia / B站 Web API） |
 | 面向 Agent 调用 | 先做能跑、能搜、能评测的小系统 |

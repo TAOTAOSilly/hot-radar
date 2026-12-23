@@ -1,1 +1,1 @@
-"""数据抓取：GitHub / Hacker News / Reddit。"""
+"""数据抓取：GitHub / Hacker News / B站（bilibili）。"""
