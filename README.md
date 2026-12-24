@@ -51,6 +51,7 @@ python -m src.main
 
 ## 计划与清单
 
+- [W2 入门示范教程](docs/w2_tutorial.md)
 - [复试总计划](../复试准备/复试总计划.md)
 - [W1 每日清单（12/24–12/28）](../复试准备/W1-每日清单-1224-1228.md)
 - [Agent-Reach mini 12 周计划](../复试准备/来自DSH-Go/Agent-Reach-12周计划.md)

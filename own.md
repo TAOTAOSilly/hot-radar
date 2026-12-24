@@ -19,3 +19,9 @@
 - 它做了什么：查 GitHub Search API、HN Algolia、B站 view 接口，填满 20 条评测查询及候选 gold，补覆盖自查与修订记录；把第 1 行原候选换成时间窗内的 `wrong-nebula/sculta`；按用户检验后的意见把 #13 换成 `AI MATH` → `BV17C4P6CE5f`；将 README 状态更新为 W1 文档阶段完成。
 - 我改了什么：了解并学习的eval_queries的作用，对查询词和Gold给出确认。
 - 我怎么验证：在各信息源的搜索栏中，输入了相应的查询词，检验了Gold是否合理。
+
+### 2026-12-24 · W2 入门示范教程（AI 写）
+
+- 它做了什么：新增 `docs/w2_tutorial.md`，分四关示范 Python 基础、requests、GitHub Search API、字段映射、SQLite 建表/upsert、分页限流和抽查标准。
+- 我改了什么：待我补
+- 我怎么验证：待我补
