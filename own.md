@@ -12,4 +12,10 @@
 
 - 它做了什么：创建了目录、README、.gitignore、docs 占位模板、空包 `__init__.py` 和 `src/main.py` 占位。
 - 我改了什么：阅读参考项目的 README 文件，了解了前辈的思路与功能，对信息源进行了调整。
-- 我怎么验证：
+- 我怎么验证：完成了github仓库的创建，完善了README的相关内容。
+
+### 2026-12-24 · W1 评测集（AI 查证并填写，用户授权）
+
+- 它做了什么：查 GitHub Search API、HN Algolia、B站 view 接口，填满 20 条评测查询及候选 gold，补覆盖自查与修订记录；把第 1 行原候选换成时间窗内的 `wrong-nebula/sculta`；按用户检验后的意见把 #13 换成 `AI MATH` → `BV17C4P6CE5f`；将 README 状态更新为 W1 文档阶段完成。
+- 我改了什么：了解并学习的eval_queries的作用，对查询词和Gold给出确认。
+- 我怎么验证：在各信息源的搜索栏中，输入了相应的查询词，检验了Gold是否合理。
