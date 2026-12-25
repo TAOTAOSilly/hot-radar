@@ -25,3 +25,9 @@
 - 它做了什么：新增 `docs/w2_tutorial.md`，分四关示范 Python 基础、requests、GitHub Search API、字段映射、SQLite 建表/upsert、分页限流和抽查标准。
 - 我改了什么：待我补
 - 我怎么验证：待我补
+
+### 2026-12-25 · Python 语法速查（AI 写，应我要求）
+
+- 它做了什么：新增 `docs/python_refresher.md`，按变量、字符串、list、dict、函数、导入、requests/JSON、异常、SQLite 的顺序复习，并附 Java 对照、脚本阅读和 7 条自测。
+- 我改了什么：待我补
+- 我怎么验证：待我补
