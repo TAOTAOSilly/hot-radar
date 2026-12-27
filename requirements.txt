@@ -1,2 +1,2 @@
-# W1 先留空，用到什么再加。
-# 预计 W2–W3：requests（抓取）、pytest（测试，可选）
+# W2：GitHub / HN / B站抓取共用
+requests>=2.31,<3

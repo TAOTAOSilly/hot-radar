@@ -37,3 +37,9 @@
 - 它做了什么：新增 `docs/sqlite_syntax.html`，把建表、约束、Cursor、PRAGMA 与 INSERT 的语法总结做成可离线打开的响应式网页。
 - 我改了什么：待我补
 - 我怎么验证：待我补
+
+### 2026-12-27 · W2 GitHub 单页搜索函数（AI 写）
+
+- 它做了什么：新增 `src/fetch/github.py` 的 `build_search_query`、`search_github_page` 和错误类型；新增 6 条离线单测，更新 `requirements.txt` 和 README 状态；用真实 API 成功返回 3 条结果。
+- 我改了什么：待我补
+- 我怎么验证：待我补

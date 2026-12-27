@@ -2,7 +2,7 @@
 
 > 近三个月热点检索 · Agent-Reach mini（学习 / 复试项目）
 
-**状态：W1 文档阶段完成（数据源、schema 初稿、20 条评测查询）；W2 从 GitHub 抓取开始，目前代码还没开始。**
+**状态：W2 进行中——GitHub 单页搜索函数可用，已完成 SQLite 建表和单条入库验证；批量回填尚未做。**
 
 ## 本项目的基本方向
 
@@ -42,12 +42,19 @@ hot-radar/
 
 ## 实现情况
 
-目前只有骨架，还没有可运行的功能。环境激活：
+W2 目前完成了 GitHub 搜索的单页请求函数 [src/fetch/github.py](src/fetch/github.py)。运行一个小演示：
 
 ```powershell
-.venv\Scripts\Activate.ps1
-python -m src.main
+.\.venv\Scripts\python.exe -m src.fetch.github
 ```
+
+不设置 token 也能匿名请求，但额度较低；设置 `GITHUB_TOKEN` 后会自动加入认证头。单测：
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+批量抓取、分页回填和正式入库流程还未完成。
 
 ## 计划与清单
 
