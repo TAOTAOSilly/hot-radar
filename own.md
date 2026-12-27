@@ -43,3 +43,15 @@
 - 它做了什么：新增 `src/fetch/github.py` 的 `build_search_query`、`search_github_page` 和错误类型；新增 6 条离线单测，更新 `requirements.txt` 和 README 状态；用真实 API 成功返回 3 条结果。
 - 我改了什么：待我补
 - 我怎么验证：待我补
+
+### 2026-12-27 · 补充 GitHub 抓取层单测（AI 写）
+
+- 它做了什么：把 `tests/test_github.py` 从 6 条扩展到 16 条；补充关键词与日期校验、默认请求参数和认证头、token 读取优先级、默认 `requests` 路径、网络异常包装、非 200 文本截断、非法 JSON / 响应结构、分页和超时边界等用例；全部使用 Mock，不访问真实网络。
+- 我改了什么：待我补
+- 我怎么验证：在 `hot-radar` 下运行 `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`，16 条测试全部通过。
+
+### 2026-12-27 · W2 单页抓取 → 标准化 → SQLite 入库（AI 写）
+
+- 它做了什么：新增 `src/clean/github.py`、`src/db.py`；把 `src/main.py` 改为抓一页 GitHub 结果、转成 items 记录并 upsert；新增标准化和数据库单测；更新 README 状态与协作规则。
+- 我改了什么：待我补
+- 我怎么验证：21 条单测通过；连续两次运行 `python -m src.main`，数据库 GitHub 行数保持 3，中文、URL、时间戳等字段可查。

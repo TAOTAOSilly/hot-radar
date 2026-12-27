@@ -2,7 +2,7 @@
 
 > 近三个月热点检索 · Agent-Reach mini（学习 / 复试项目）
 
-**状态：W2 进行中——GitHub 单页搜索函数可用，已完成 SQLite 建表和单条入库验证；批量回填尚未做。**
+**状态：W2 进行中——GitHub 单页抓取 → 标准化 → SQLite upsert 已跑通；多关键词、多页回填和抽查尚未做。**
 
 ## 本项目的基本方向
 
@@ -42,19 +42,21 @@ hot-radar/
 
 ## 实现情况
 
-W2 目前完成了 GitHub 搜索的单页请求函数 [src/fetch/github.py](src/fetch/github.py)。运行一个小演示：
+W2 目前跑通了单页链路：GitHub 搜索 → 统一字段 → 写入 SQLite。运行：
 
 ```powershell
-.\.venv\Scripts\python.exe -m src.fetch.github
+.\.venv\Scripts\python.exe -m src.main
 ```
 
-不设置 token 也能匿名请求，但额度较低；设置 `GITHUB_TOKEN` 后会自动加入认证头。单测：
+它会抓默认查询的第一页 3 条，标准化为 `items` 字段后写入 `data/hot_radar.db`，重复运行不会增加重复行。不设置 token 也能匿名请求，但额度较低；设置 `GITHUB_TOKEN` 后会自动加入认证头。
+
+单测：
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-批量抓取、分页回填和正式入库流程还未完成。
+多关键词、分页回填和抽查还未完成。
 
 ## 计划与清单
 
@@ -67,6 +69,6 @@ W2 目前完成了 GitHub 搜索的单页请求函数 [src/fetch/github.py](src/
 
 ## 协作规则
 
-- 核心代码（抓取 → 清洗 → 去重 → 排序 → 评测）自己先写；AI 负责脚手架、review、补样板。
+- AI 负责写实现和测试；用户负责运行、抽查结果、提出取舍并记录自己的理解。
 - 每次 AI 改完，在 `own.md` 记 3 行：它做了什么 / 我改了什么 / 我怎么验证。
 - `data/`、`.venv/`、`.idea/` 不入库。
