@@ -48,10 +48,16 @@
 
 - 它做了什么：把 `tests/test_github.py` 从 6 条扩展到 16 条；补充关键词与日期校验、默认请求参数和认证头、token 读取优先级、默认 `requests` 路径、网络异常包装、非 200 文本截断、非法 JSON / 响应结构、分页和超时边界等用例；全部使用 Mock，不访问真实网络。
 - 我改了什么：待我补
-- 我怎么验证：在 `hot-radar` 下运行 `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`，16 条测试全部通过。
+- 我怎么验证：结合在 `hot-radar` 下运行 `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`，16 条测试全部通过。
 
 ### 2026-12-27 · W2 单页抓取 → 标准化 → SQLite 入库（AI 写）
 
 - 它做了什么：新增 `src/clean/github.py`、`src/db.py`；把 `src/main.py` 改为抓一页 GitHub 结果、转成 items 记录并 upsert；新增标准化和数据库单测；更新 README 状态与协作规则。
 - 我改了什么：待我补
 - 我怎么验证：21 条单测通过；连续两次运行 `python -m src.main`，数据库 GitHub 行数保持 3，中文、URL、时间戳等字段可查。
+
+### 2026-12-27 · W2 GitHub 多关键词回填（AI 写）
+
+- 它做了什么：在 `src/fetch/github.py` 增加 6 个关键词的多页收集与数字 id 去重；在 `src/main.py` 增加时间窗过滤、批量 upsert 和命令行参数；新增 3 条批量抓取单测。
+- 我改了什么：待我补
+- 我怎么验证：24 条单测通过；`python -m src.main` 返回 raw_unique 533、in_window 531、out_of_window 2、github_rows 531；无重复 source_id，7 条 GitHub gold 全部在库。

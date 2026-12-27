@@ -2,7 +2,7 @@
 
 > 近三个月热点检索 · Agent-Reach mini（学习 / 复试项目）
 
-**状态：W2 进行中——GitHub 单页抓取 → 标准化 → SQLite upsert 已跑通；多关键词、多页回填和抽查尚未做。**
+**状态：W2 进行中——GitHub 三个月的多关键词回填已入库 531 条；抽查和收尾尚未做。**
 
 ## 本项目的基本方向
 
@@ -42,13 +42,13 @@ hot-radar/
 
 ## 实现情况
 
-W2 目前跑通了单页链路：GitHub 搜索 → 统一字段 → 写入 SQLite。运行：
+W2 目前跑通了 GitHub 回填：6 个主题关键词 → 统一字段 → 写入 SQLite。运行：
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.main
 ```
 
-它会抓默认查询的第一页 3 条，标准化为 `items` 字段后写入 `data/hot_radar.db`，重复运行不会增加重复行。不设置 token 也能匿名请求，但额度较低；设置 `GITHUB_TOKEN` 后会自动加入认证头。
+默认每个关键词抓 1 页、每页 100 条，按 `stars` 降序；`--pages`、`--per-page` 可调。抓到的结果会标准化为 `items` 字段后 upsert 到 `data/hot_radar.db`，并再次按时间窗和 GitHub 数字 id 去重。不设置 token 也能匿名请求，但额度较低；设置 `GITHUB_TOKEN` 后会自动加入认证头。
 
 单测：
 
@@ -56,7 +56,7 @@ W2 目前跑通了单页链路：GitHub 搜索 → 统一字段 → 写入 SQLit
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-多关键词、分页回填和抽查还未完成。
+本次回填得到 533 个去重 repo，其中 531 条在时间窗内，2 条因创建时间落在右边界之外被过滤。抽查与评测 gold 对照还未写入正式报告。
 
 ## 计划与清单
 

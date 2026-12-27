@@ -1,11 +1,12 @@
-"""GitHub 仓库搜索的抓取层（W2 第一步：单页请求）。
+"""GitHub 仓库搜索的抓取层。
 
-这一层只负责向 GitHub Search API 发一次请求、检查 HTTP/JSON 错误，
-并返回搜索响应字典。分页、清洗和入库在后续步骤实现。
+这一层负责向 GitHub Search API 发请求、检查 HTTP/JSON 错误，
+以及按多个关键词分页收集原始仓库字典；清洗和入库在后续层完成。
 """
 
 from __future__ import annotations
 
+import logging
 import os
 from datetime import date
 from typing import Any
@@ -17,6 +18,16 @@ DEFAULT_START_DATE = date(2026, 9, 24)
 DEFAULT_END_DATE = date(2026, 12, 24)
 DEFAULT_KEYWORD = '"MCP server" in:description'
 DEFAULT_PER_PAGE = 3
+DEFAULT_SEARCH_TERMS = (
+    "mcp",
+    '"AI memory"',
+    '"coding agent"',
+    "RAG",
+    '"local LLM"',
+    "agent",
+)
+
+logger = logging.getLogger(__name__)
 
 
 class GitHubAPIError(RuntimeError):
@@ -96,6 +107,57 @@ def search_github_page(
         raise GitHubAPIError("GitHub 响应结构不符合预期：缺少 items 列表")
 
     return payload
+
+
+def fetch_github_repositories(
+    terms: tuple[str, ...] = DEFAULT_SEARCH_TERMS,
+    pages: int = 1,
+    per_page: int = 100,
+    *,
+    token: str | None = None,
+    session: requests.Session | None = None,
+    timeout: int = 30,
+) -> list[dict[str, Any]]:
+    """按多个关键词抓取若干页，返回按 GitHub 数字 id 去重后的原始 repo 列表。"""
+    if not terms:
+        raise ValueError("terms 不能为空")
+    if pages < 1:
+        raise ValueError("pages 必须 >= 1")
+    if not 1 <= per_page <= 100:
+        raise ValueError("per_page 必须在 1 到 100 之间")
+    if pages * per_page > 1000:
+        raise ValueError("GitHub Search API 最多只能翻到前 1000 条")
+
+    owns_session = session is None
+    client = session if session is not None else requests.Session()
+    repos_by_id: dict[str, dict[str, Any]] = {}
+
+    try:
+        for term in terms:
+            for page in range(1, pages + 1):
+                payload = search_github_page(
+                    keyword=term,
+                    page=page,
+                    per_page=per_page,
+                    token=token,
+                    session=client,
+                    timeout=timeout,
+                )
+                items = payload["items"]
+                logger.info("GitHub 搜索 %r 第 %d 页：返回 %d 条", term, page, len(items))
+                for repo in items:
+                    repo_id = repo.get("id") if isinstance(repo, dict) else None
+                    if repo_id is None:
+                        logger.warning("跳过缺少数字 id 的 repo：%r", repo)
+                        continue
+                    repos_by_id.setdefault(str(repo_id), repo)
+                if len(items) < per_page:
+                    break
+    finally:
+        if owns_session:
+            client.close()
+
+    return list(repos_by_id.values())
 
 
 if __name__ == "__main__":
