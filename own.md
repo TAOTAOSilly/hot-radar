@@ -61,3 +61,9 @@
 - 它做了什么：在 `src/fetch/github.py` 增加 6 个关键词的多页收集与数字 id 去重；在 `src/main.py` 增加时间窗过滤、批量 upsert 和命令行参数；新增 3 条批量抓取单测。
 - 我改了什么：待我补
 - 我怎么验证：24 条单测通过；`python -m src.main` 返回 raw_unique 533、in_window 531、out_of_window 2、github_rows 531；无重复 source_id，7 条 GitHub gold 全部在库。
+
+### 2026-12-27 · W2 GitHub 抽查报告与收尾（AI 写）
+
+- 它做了什么：固定种子抽 20 条回查 GitHub REST API；新增 `docs/w2_report.md`，记录回填配置、531 条入库结果、7/7 GitHub gold 覆盖、20/20 字段与 stars 核对；更新 README 与评测集状态为 W2 完成。
+- 我改了什么：待我补
+- 我怎么验证：20 条样本 HTTP 200 且 source_id、title、url、description、published_at、score 全一致；抽查时 GitHub 剩余额度足够，未超限。

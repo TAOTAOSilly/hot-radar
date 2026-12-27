@@ -2,7 +2,7 @@
 
 > 近三个月热点检索 · Agent-Reach mini（学习 / 复试项目）
 
-**状态：W2 进行中——GitHub 三个月的多关键词回填已入库 531 条；抽查和收尾尚未做。**
+**状态：W2 完成——GitHub 近三个月回填 531 条入库，7/7 GitHub gold 覆盖，20 条抽查一致；下一步 W3（HN、B站、去重）。**
 
 ## 本项目的基本方向
 
@@ -56,13 +56,14 @@ W2 目前跑通了 GitHub 回填：6 个主题关键词 → 统一字段 → 写
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-本次回填得到 533 个去重 repo，其中 531 条在时间窗内，2 条因创建时间落在右边界之外被过滤。抽查与评测 gold 对照还未写入正式报告。
+本次回填得到 533 个去重 repo，其中 531 条在时间窗内，2 条因创建时间落在右边界之外被过滤。20 条 API 抽查与 7 条 GitHub gold 覆盖的结果见 [W2 回填与抽查报告](docs/w2_report.md)。
 
 ## 计划与清单
 
 - [SQLite 最小语法速查（HTML）](docs/sqlite_syntax.html)
 - [Python 语法速查（项目向）](docs/python_refresher.md)
 - [W2 入门示范教程](docs/w2_tutorial.md)
+- [W2 GitHub 回填与抽查报告](docs/w2_report.md)
 - [复试总计划](../复试准备/复试总计划.md)
 - [W1 每日清单（12/24–12/28）](../复试准备/W1-每日清单-1224-1228.md)
 - [Agent-Reach mini 12 周计划](../复试准备/来自DSH-Go/Agent-Reach-12周计划.md)
