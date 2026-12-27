@@ -1,7 +1,7 @@
 # W2 示范教程：从零抓 GitHub 到 SQLite
 
-> 这份教程是给“还没有 Python / SQL 基础”的你写的。
-> **你负责写项目代码；这份教程只给最小示范、字段口径和检查方法。**
+> 这份教程是给“还没有 Python / SQL 基础”的时候看的参考。
+> **2026-12-27 起，实现由 AI 负责；这份教程只用于理解流程、字段口径和检查方法，不需要逐项手写完成。**
 > W2 完成时，应能用 GitHub Search API 抓取近三个月仓库，存进 SQLite，并抽查结果。
 
 ## 先看全貌
@@ -18,7 +18,7 @@ SQLite 写入 items 表
 用 SQL 查出来，抽查来源、时间、热度、链接
 ```
 
-W2 分四小关，**现在只做第 0 关**：
+W2 分四小关（已全部实现；下面留作流程参考）：
 
 | 关卡 | 做什么 | 产出 |
 |---|---|---|
@@ -136,7 +136,7 @@ GitHub 返回的 JSON 顶层至少有三个关键字段：
 | `incomplete_results` | 查询是否超时/不完整；正常应为 `false` |
 | `items` | 当前这一页的 repo 列表，每个元素是一个字典 |
 
-**第一关交给我 review 的内容：**状态码、`total_count`、前 3 个 repo 的 `full_name` / `created_at` / stars、是否用了 token。不要贴 token 和完整 response。
+**这一关的验收要点：**状态码、`total_count`、前 3 个 repo 的 `full_name` / `created_at` / stars、是否用了 token。不要贴 token 和完整 response。
 
 ---
 
