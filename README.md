@@ -51,6 +51,7 @@ python -m src.main
 
 ## 计划与清单
 
+- [SQLite 最小语法速查（HTML）](docs/sqlite_syntax.html)
 - [Python 语法速查（项目向）](docs/python_refresher.md)
 - [W2 入门示范教程](docs/w2_tutorial.md)
 - [复试总计划](../复试准备/复试总计划.md)

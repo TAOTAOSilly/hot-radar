@@ -31,3 +31,9 @@
 - 它做了什么：新增 `docs/python_refresher.md`，按变量、字符串、list、dict、函数、导入、requests/JSON、异常、SQLite 的顺序复习，并附 Java 对照、脚本阅读和 7 条自测。
 - 我改了什么：待我补
 - 我怎么验证：待我补
+
+### 2026-12-27 · SQLite 语法速查 HTML（AI 写）
+
+- 它做了什么：新增 `docs/sqlite_syntax.html`，把建表、约束、Cursor、PRAGMA 与 INSERT 的语法总结做成可离线打开的响应式网页。
+- 我改了什么：待我补
+- 我怎么验证：待我补
