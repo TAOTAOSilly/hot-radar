@@ -1,6 +1,4 @@
-# schema 初稿（W1，手写）
-
-W1 只定字段，**先不建库**。下面只是候选，删改后形成你自己的版本。
+# schema（W2 修订稿）
 
 ## items
 
@@ -8,12 +6,14 @@ W1 只定字段，**先不建库**。下面只是候选，删改后形成你自�
 |---|---|---|---|
 |  id|  INTEGER|  每行的内部编号|  自增|
 |  source  |   TEXT        |      信息的来源          | github/hackernews /bilibili     |
-|  source_id  |    TEXT     |      信息源中的编号      |     GitHub 仓库名 / HN objectID / B站 BV号 |
+|  source_id  |    TEXT    |      信息源中的编号      | GitHub 的数字 id（存为 TEXT）/ HN objectID / B站 BV号|
 | title   |   TEXT      |         标题       |      |
-|  url       |     TEXT         |      原文链接               |      |
-|  published_at       |      INTEGER         |       发布时间             |   Unix 时间戳（UTC 秒）   |
-|      score               |      INTEGER                |       各源自己的热度值                     |   stars / points / 播放量                        |
-|    dedupe_key                      |        TEXT                      |      去重用的键                                      |                                                  先留字段，规则后面定 |
+|  url       |     TEXT   |      原文链接               |      |
+|  published_at       |      INTEGER  |       发布时间             |   Unix 时间戳（UTC 秒）   |
+|      score               |      INTEGER     |       各源自己的热度值                     |   stars / points / 播放量                        |
+|    dedupe_key                      |        TEXT        |      去重用的键                                      |   v1 用 source:source_id，例如 github:1481116531|
+|    description                                |    TEXT        |       仓库简介或内容摘要                                               |   GitHub 取 `description`；没有时存空串；BM25 搜索要用                                                                    |
+|    fetched_at                                |     INTEGER    |      抓取时间                                               |  UTC Unix 秒，重跑时更新                                                                     |
 
 ## source_metrics
 
