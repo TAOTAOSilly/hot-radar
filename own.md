@@ -64,3 +64,9 @@
 **工作进展**：固定种子抽 20 条回查 GitHub REST API；新增 `docs/w2_report.md`，记录回填配置、531 条入库结果、7/7 GitHub gold 覆盖、20/20 字段与 stars 核对；更新 README 与评测集状态为 W2 完成。
 
 **特别感悟（我可以补充）**：
+
+### 2026-12-27 · 首次推送到 GitHub
+
+**工作进展**：按新版协作口径对齐 `docs/w2_tutorial.md` 中 `own.md` 的记录方式；将 `main` 推送到公开仓库 https://github.com/TAOTAOSilly/hot-radar ，并设置为跟踪 `origin/main`。`data/`、`.venv/`、`.idea/` 未入库，token 未写入仓库或远程 URL。
+
+**特别感悟（我可以补充）**：
