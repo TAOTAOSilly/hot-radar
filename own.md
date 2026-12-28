@@ -70,3 +70,9 @@
 **工作进展**：按新版协作口径对齐 `docs/w2_tutorial.md` 中 `own.md` 的记录方式；将 `main` 推送到公开仓库 https://github.com/TAOTAOSilly/hot-radar ，并设置为跟踪 `origin/main`。`data/`、`.venv/`、`.idea/` 未入库，token 未写入仓库或远程 URL。
 
 **记忆点**：
+
+### 2026-12-28 · 调研相关产品 TrendRadar
+
+**工作进展**：查看 [sansan0/TrendRadar](https://github.com/sansan0/TrendRadar) 的 README 与仓库信息，把定位、实现规模、GPL-3.0 许可证、可借鉴点和与 hot-radar 的区别补入 `docs/references.md`；明确先按原计划做基础检索与评测，之后有余力再学习它。
+
+**记忆点**：
