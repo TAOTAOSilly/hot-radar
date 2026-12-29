@@ -114,6 +114,37 @@ class BilibiliFetchTests(unittest.TestCase):
         self.assertEqual(session.cookies.get("buvid4"), "b4-value")
         session.close()
 
+    def test_anonymous_session_rejects_malformed_payload_and_closes_session(self):
+        payloads = (
+            [],
+            [{"code": 0, "data": {"b_3": "b3-value", "b_4": "b4-value"}}],
+            {"code": 0, "data": []},
+            {"code": 0, "data": {"b_3": "b3-value"}},
+            {"code": -101, "message": "账号未登录"},
+        )
+        for payload in payloads:
+            with self.subTest(payload=payload):
+                session = requests.Session()
+                session.get = Mock(return_value=FakeResponse(payload=payload))
+                session.close = Mock(wraps=session.close)
+                with patch(
+                    "src.fetch.bilibili.requests.Session", return_value=session
+                ):
+                    with self.assertRaises(BilibiliAPIError):
+                        create_bilibili_session()
+                session.close.assert_called_once()
+
+    def test_page_upper_bound_blocks_request_beyond_50(self):
+        session = Mock()
+        session.get.return_value = FakeResponse(
+            payload={"code": 0, "data": {"result": []}}
+        )
+        search_bilibili_page("MCP", page=50, session=session)
+        session.get.assert_called_once()
+        with self.assertRaisesRegex(ValueError, "1 到 50"):
+            search_bilibili_page("MCP", page=51, session=session)
+        self.assertEqual(session.get.call_count, 1)
+
     def test_fetch_dedupes_by_bvid_and_stops_short_page(self):
         payload = {
             "code": 0,

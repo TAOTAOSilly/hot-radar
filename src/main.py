@@ -30,6 +30,7 @@ from .db import (
 )
 from .fetch.bilibili import (
     BilibiliAPIError,
+    MAX_PAGES as BILIBILI_MAX_PAGES,
     fetch_bilibili_videos,
 )
 from .fetch.github import (
@@ -215,6 +216,38 @@ def ingest_bilibili_backfill(
     }
 
 
+def _validate_cli_args(
+    parser: argparse.ArgumentParser,
+    args: argparse.Namespace,
+) -> None:
+    """在发起网络请求前校验分页参数，并给出可读的 CLI 报错。"""
+    if args.source == "bilibili":
+        if args.per_page is not None:
+            parser.error(
+                "--per-page 不适用于 B站；B站搜索每页约 20 条，不能自定义"
+            )
+        if not 1 <= args.pages <= BILIBILI_MAX_PAGES:
+            parser.error(
+                f"--pages 必须在 1 到 {BILIBILI_MAX_PAGES} 之间（B站）"
+            )
+        return
+
+    if args.per_page is None:
+        args.per_page = 100
+    if args.source == "github":
+        if not 1 <= args.per_page <= 100:
+            parser.error("--per-page 必须在 1 到 100 之间（GitHub）")
+    else:
+        if not 1 <= args.per_page <= 1000:
+            parser.error("--per-page 必须在 1 到 1000 之间（Hacker News）")
+    if args.pages < 1:
+        parser.error("--pages 必须 >= 1")
+    if args.pages * args.per_page > 1000:
+        parser.error(
+            "--pages × --per-page 不能超过 1000（GitHub/Hacker News 接口上限）"
+        )
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="hot-radar 多来源数据回填")
     parser.add_argument(
@@ -223,9 +256,26 @@ def main(argv: list[str] | None = None) -> None:
         default="github",
         help="要回填的来源（默认 github）",
     )
-    parser.add_argument("--pages", type=int, default=1, help="每个关键词抓几页（默认 1）")
-    parser.add_argument("--per-page", type=int, default=100, help="每页条数（默认 100）")
+    parser.add_argument(
+        "--pages",
+        type=int,
+        default=1,
+        help=(
+            f"每个关键词抓几页（默认 1；B站 1–{BILIBILI_MAX_PAGES}，"
+            "GitHub/HN 还要求 --pages × --per-page ≤ 1000）"
+        ),
+    )
+    parser.add_argument(
+        "--per-page",
+        type=int,
+        default=None,
+        help=(
+            "每页条数：GitHub/HN 默认 100（GitHub 上限 100，HN 上限 1000）；"
+            "B站每页约 20 条，不支持该参数"
+        ),
+    )
     args = parser.parse_args(argv)
+    _validate_cli_args(parser, args)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     if args.source == "bilibili":
@@ -233,6 +283,8 @@ def main(argv: list[str] | None = None) -> None:
             summary = ingest_bilibili_backfill(pages=args.pages)
         except BilibiliAPIError as exc:
             raise SystemExit(f"B站请求失败：{exc}") from exc
+        except ValueError as exc:
+            raise SystemExit(f"B站参数错误：{exc}") from exc
         keys = (
             "queries",
             "raw_unique",
@@ -250,6 +302,8 @@ def main(argv: list[str] | None = None) -> None:
             )
         except HackerNewsAPIError as exc:
             raise SystemExit(f"Hacker News 请求失败：{exc}") from exc
+        except ValueError as exc:
+            raise SystemExit(f"Hacker News 参数错误：{exc}") from exc
         keys = (
             "queries",
             "raw_unique",
@@ -264,6 +318,8 @@ def main(argv: list[str] | None = None) -> None:
             summary = ingest_github_backfill(pages=args.pages, per_page=args.per_page)
         except GitHubAPIError as exc:
             raise SystemExit(f"GitHub 请求失败：{exc}") from exc
+        except ValueError as exc:
+            raise SystemExit(f"GitHub 参数错误：{exc}") from exc
         keys = (
             "terms",
             "raw_unique",

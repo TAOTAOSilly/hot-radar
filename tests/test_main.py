@@ -1,7 +1,7 @@
 """main 入库流程与 CLI 的离线集成测试（只使用临时 SQLite 数据库）。"""
 
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 from io import StringIO
 from pathlib import Path
@@ -558,6 +558,67 @@ class CliTests(unittest.TestCase):
             [f"{key}: {value}" for key, value in summary.items()],
         )
 
+    def test_invalid_paging_options_are_rejected_before_ingestion(self):
+        cases = (
+            (
+                "bilibili pages over limit",
+                ["--source", "bilibili", "--pages", "51"],
+                "ingest_bilibili_backfill",
+                "--pages 必须在 1 到 50 之间",
+            ),
+            (
+                "bilibili per-page unsupported",
+                ["--source", "bilibili", "--per-page", "5"],
+                "ingest_bilibili_backfill",
+                "--per-page 不适用于 B站",
+            ),
+            (
+                "github per-page over limit",
+                ["--source", "github", "--per-page", "101"],
+                "ingest_github_backfill",
+                "--per-page 必须在 1 到 100 之间",
+            ),
+            (
+                "github pages below one",
+                ["--source", "github", "--pages", "0"],
+                "ingest_github_backfill",
+                "--pages 必须 >= 1",
+            ),
+            (
+                "github total results over 1000",
+                ["--source", "github", "--pages", "11"],
+                "ingest_github_backfill",
+                "不能超过 1000",
+            ),
+            (
+                "hackernews per-page over limit",
+                ["--source", "hackernews", "--per-page", "1001"],
+                "ingest_hackernews_backfill",
+                "--per-page 必须在 1 到 1000 之间",
+            ),
+            (
+                "hackernews total results over 1000",
+                ["--source", "hackernews", "--pages", "11"],
+                "ingest_hackernews_backfill",
+                "不能超过 1000",
+            ),
+        )
+        for label, args, target, message in cases:
+            with self.subTest(case=label):
+                stderr = StringIO()
+                with (
+                    patch.object(main_module, target) as ingest,
+                    patch.object(main_module.logging, "basicConfig") as basic_config,
+                    redirect_stderr(stderr),
+                ):
+                    with self.assertRaises(SystemExit) as context:
+                        main_module.main(args)
+
+                self.assertEqual(context.exception.code, 2)
+                self.assertIn(message, stderr.getvalue())
+                ingest.assert_not_called()
+                basic_config.assert_not_called()
+
     def test_api_errors_become_readable_system_exit(self):
         cases = (
             (
@@ -584,6 +645,40 @@ class CliTests(unittest.TestCase):
         )
         for label, args, target, error, message in cases:
             with self.subTest(source=label):
+                with (
+                    patch.object(main_module, target, side_effect=error),
+                    patch.object(main_module.logging, "basicConfig"),
+                ):
+                    with self.assertRaises(SystemExit) as context:
+                        main_module.main(args)
+
+                self.assertEqual(str(context.exception), message)
+                self.assertIs(context.exception.__cause__, error)
+
+    def test_value_errors_become_readable_system_exit(self):
+        cases = (
+            (
+                "bilibili",
+                ["--source", "bilibili"],
+                "ingest_bilibili_backfill",
+                "B站参数错误：boom",
+            ),
+            (
+                "hackernews",
+                ["--source", "hackernews"],
+                "ingest_hackernews_backfill",
+                "Hacker News 参数错误：boom",
+            ),
+            (
+                "github",
+                ["--source", "github"],
+                "ingest_github_backfill",
+                "GitHub 参数错误：boom",
+            ),
+        )
+        for label, args, target, message in cases:
+            with self.subTest(source=label):
+                error = ValueError("boom")
                 with (
                     patch.object(main_module, target, side_effect=error),
                     patch.object(main_module.logging, "basicConfig"),

@@ -101,6 +101,12 @@ W3 测试意见见 [w3_test_review.md](w3_test_review.md)：修复了 HN 单页�
 
 W3 测试意见是 B站接入前的快照，不覆盖 B站；B站抓取、清洗、入口与 CLI 测试见 `tests/test_bilibili.py` 和 `tests/test_main.py`。
 
+### 后续代码复核修复（2026-12-29）
+
+- **游客会话结构校验：** 响应 JSON 必须是对象，`data` 也必须是含 `b_3`、`b_4` 的对象；`[]`、非空列表或 `data=[]` 等异常结构统一转为 `BilibiliAPIError`。失败路径都会关闭 `Session`，不会再漏出未包装的 `AttributeError`。
+- **单页分页上限：** `search_bilibili_page` 与批量入口共用 50 页上限，`page=51` 在发请求前被拒绝；单页和批量入口都有边界测试。
+- **CLI 参数：** 在 argparse 阶段校验 GitHub/HN 的每页条数、总条数（最多 1000）和 B站 1–50 页；B站显式传 `--per-page` 会直接友好报错，不再静默忽略。入口还把下层 `ValueError` 转为 `SystemExit`，避免命令行输出堆栈。
+
 ## 3. 同源去重 v1
 
 v1 只保证**同一来源内**按稳定 ID 不重复，不做跨源合并：
@@ -125,7 +131,7 @@ SELECT COUNT(*) FROM items
 WHERE dedupe_key <> source || ':' || source_id;  -- 当前返回 0
 ```
 
-最终全量回归 **73 条测试通过**，B站接入后尚未做跨源去重。
+最终全量回归 **77 条测试通过**，B站接入后尚未做跨源去重。
 
 ## 4. 当前限制
 

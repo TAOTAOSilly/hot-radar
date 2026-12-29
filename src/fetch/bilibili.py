@@ -15,6 +15,7 @@ from ..config import (
 
 SEARCH_URL = "https://api.bilibili.com/x/web-interface/search/type"
 FINGER_URL = "https://api.bilibili.com/x/frontend/finger/spi"
+MAX_PAGES = 50
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -34,26 +35,36 @@ class BilibiliAPIError(RuntimeError):
 def create_bilibili_session(timeout: int = 30) -> requests.Session:
     """创建带匿名游客 Cookie 的 Session（不登录账号）。"""
     session = requests.Session()
-    session.headers.update(HEADERS)
     try:
+        session.headers.update(HEADERS)
         response = session.get(FINGER_URL, timeout=timeout)
         if response.status_code != 200:
             raise BilibiliAPIError(
                 f"B站游客 Cookie 接口返回 {response.status_code}：{response.text[:300]}"
             )
         payload = response.json()
-        data = payload.get("data") or {}
-        if payload.get("code") != 0 or not data.get("b_3") or not data.get("b_4"):
+        if not isinstance(payload, dict):
+            raise BilibiliAPIError(
+                "B站游客 Cookie 接口响应结构不符合预期：不是 JSON 对象"
+            )
+        if payload.get("code") != 0:
             raise BilibiliAPIError(
                 f"无法取得 B站游客 Cookie：{payload.get('code')} {payload.get('message')}"
             )
+        data = payload.get("data")
+        if not isinstance(data, dict) or not data.get("b_3") or not data.get("b_4"):
+            raise BilibiliAPIError(
+                "B站游客 Cookie 接口响应结构不符合预期：缺少 b_3/b_4"
+            )
         session.cookies.set("buvid3", str(data["b_3"]))
         session.cookies.set("buvid4", str(data["b_4"]))
-    except (requests.RequestException, ValueError, BilibiliAPIError) as exc:
+    except Exception as exc:
         session.close()
         if isinstance(exc, BilibiliAPIError):
             raise
-        raise BilibiliAPIError(f"准备 B站匿名会话失败：{exc}") from exc
+        if isinstance(exc, (requests.RequestException, ValueError)):
+            raise BilibiliAPIError(f"准备 B站匿名会话失败：{exc}") from exc
+        raise
     return session
 
 
@@ -69,8 +80,8 @@ def search_bilibili_page(
     keyword = keyword.strip()
     if not keyword:
         raise ValueError("keyword 不能为空")
-    if page < 1:
-        raise ValueError("page 必须 >= 1")
+    if not 1 <= page <= MAX_PAGES:
+        raise ValueError(f"page 必须在 1 到 {MAX_PAGES} 之间")
     if timeout <= 0:
         raise ValueError("timeout 必须大于 0")
 
@@ -120,8 +131,8 @@ def fetch_bilibili_videos(
     """按多个关键词抓取 B站视频搜索结果，按 bvid 去重后返回原始 list。"""
     if not queries:
         raise ValueError("queries 不能为空")
-    if not 1 <= pages <= 50:
-        raise ValueError("pages 必须在 1 到 50 之间")
+    if not 1 <= pages <= MAX_PAGES:
+        raise ValueError(f"pages 必须在 1 到 {MAX_PAGES} 之间")
 
     owns_session = session is None
     client = session if session is not None else create_bilibili_session(timeout=timeout)
