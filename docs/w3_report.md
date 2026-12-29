@@ -43,6 +43,10 @@
 | #11 | 50806994 | Local LLM development is here? | 是 |
 | #12 | 50774578 | Mistral Vibe: The coding agent for chonky codebases | 是 |
 
+### 测试复核（2026-12-29）
+
+W3 测试意见见 [w3_test_review.md](w3_test_review.md)：修复了 HN 单页接口的 1000 条分页上限校验，补充了 HN 与入口流程测试。全量 **55 条自动化测试通过**，现有数据库完整性、时间窗、唯一性核验正常。结论只覆盖已实现的 GitHub/HN，不代表 B站、去重或 BM25 已验收。
+
 ## 2. 当前限制
 
 - 目前只做了 HN 的第 1 页高相关结果，每个关键词最多 100 条，不是 HN 全量。

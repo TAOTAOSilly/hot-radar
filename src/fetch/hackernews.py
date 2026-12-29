@@ -39,6 +39,8 @@ def search_hackernews_page(
         raise ValueError("page 必须 >= 0")
     if not 1 <= hits_per_page <= 1000:
         raise ValueError("hits_per_page 必须在 1 到 1000 之间")
+    if (page + 1) * hits_per_page > 1000:
+        raise ValueError("HN Algolia 最多只能翻到前 1000 条")
     if start_ts >= end_ts:
         raise ValueError("start_ts 必须早于 end_ts")
     if timeout <= 0:
