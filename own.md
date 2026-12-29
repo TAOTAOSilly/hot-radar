@@ -21,58 +21,34 @@
 
 **工作进展**：新增 `docs/w2_tutorial.md`，分四关示范 Python 基础、requests、GitHub Search API、字段映射、SQLite 建表/upsert、分页限流和抽查标准。
 
-**记忆点**：
+**记忆点**：学习和阅读了相关的语法。意识到Python,Github Search API及SQL语句都含有大量的知识需要学习。想到或者我们应该把关注点更多放在设计审美和目的上。
 
 ### 2026-12-25 · Python 语法速查
 
 **工作进展**：新增 `docs/python_refresher.md`，按变量、字符串、list、dict、函数、导入、requests/JSON、异常、SQLite 的顺序复习，并附 Java 对照、脚本阅读和 7 条自测。
 
-**记忆点**：
+**记忆点**：继续学习，掌握语法知识。
 
-### 2026-12-27 · SQLite 语法速查 HTML
+### 2026-12-27 · W2 GitHub 抓取 → 入库 → 验收 → 推送
 
-**工作进展**：新增 `docs/sqlite_syntax.html`，把建表、约束、Cursor、PRAGMA 与 INSERT 的语法总结做成可离线打开的响应式网页。
+**工作进展**：完成 W2 GitHub 全链路：新增 `src/fetch/github.py` 的单页搜索、6 个关键词的收集与错误处理，`src/clean/github.py` 字段标准化和 `src/db.py` 的 SQLite upsert；补齐抓取、标准化和数据库单测（W2 时共 24 条）；用真实 API 回填 531 条，新增 `docs/w2_report.md`，固定种子抽 20 条回查 GitHub REST API（20/20 一致、7/7 GitHub gold 在库），并首次推送到公开仓库 https://github.com/TAOTAOSilly/hot-radar 。
 
-**记忆点**：
+**记忆点**：成功实现了单页搜索的功能
 
-### 2026-12-27 · W2 GitHub 单页搜索函数
+为了保障搜索函数可以正确的运行，思考了可能导致错误的情况，并制作了测试用例。个人认为可以从信息的获取（是否能抓取到真实有效的信息）、信息的处理（如何处理空串、如何防止同一个关键词重复、如何实现更新）以及外部的环境问题（网络不可达/超时）。
 
-**工作进展**：新增 `src/fetch/github.py` 的 `build_search_query`、`search_github_page` 和错误类型；新增 6 条离线单测，更新 `requirements.txt` 和 README 状态；用真实 API 成功返回 3 条结果。
+第一阶段任务的收尾。在这一阶段工作里我们实现了很多进步，完成了对第一个信息源github的信息的成功抓取。同时再一次思考我们的项目期望实现的目标与功能。
 
-**记忆点**：
-
-### 2026-12-27 · 补充 GitHub 抓取层单测
-
-**工作进展**：把 `tests/test_github.py` 从 6 条扩展到 16 条；补充关键词与日期校验、默认请求参数和认证头、token 读取优先级、默认 `requests` 路径、网络异常包装、非 200 文本截断、非法 JSON / 响应结构、分页和超时边界等用例；全部使用 Mock，不访问真实网络。
-
-**记忆点**：
-
-### 2026-12-27 · W2 单页抓取 → 标准化 → SQLite 入库
-
-**工作进展**：新增 `src/clean/github.py`、`src/db.py`；把 `src/main.py` 改为抓一页 GitHub 结果、转成 items 记录并 upsert；新增标准化和数据库单测。
-
-**记忆点**：
-
-### 2026-12-27 · W2 GitHub 多关键词回填
-
-**工作进展**：在 `src/fetch/github.py` 增加 6 个关键词的多页收集与数字 id 去重；在 `src/main.py` 增加时间窗过滤、批量 upsert 和命令行参数；新增 3 条批量抓取单测。
-
-**记忆点**：
-
-### 2026-12-27 · W2 GitHub 抽查报告与收尾
-
-**工作进展**：固定种子抽 20 条回查 GitHub REST API；新增 `docs/w2_report.md`，记录回填配置、531 条入库结果、7/7 GitHub gold 覆盖、20/20 字段与 stars 核对；更新 README 与评测集状态为 W2 完成。
-
-**记忆点**：
-
-### 2026-12-27 · 首次推送到 GitHub
-
-**工作进展**：按新版协作口径对齐 `docs/w2_tutorial.md` 中 `own.md` 的记录方式；将 `main` 推送到公开仓库 https://github.com/TAOTAOSilly/hot-radar ，并设置为跟踪 `origin/main`。`data/`、`.venv/`、`.idea/` 未入库，token 未写入仓库或远程 URL。
-
-**记忆点**：
+一个好的开始，第一次将项目的源文件推送到github上。
 
 ### 2026-12-28 · 调研相关产品 TrendRadar
 
 **工作进展**：查看 [sansan0/TrendRadar](https://github.com/sansan0/TrendRadar) 的 README 与仓库信息，把定位、实现规模、GPL-3.0 许可证、可借鉴点和与 hot-radar 的区别补入 `docs/references.md`；明确先按原计划做基础检索与评测，之后有余力再学习它。
+
+**记忆点**：发现这是一个规模非常大、非常成功的项目。并且发现其与本项目目标的异同。我们都希望抓住热点，但是hot radar更强调对小型数据库的维护，并以此实现对近三个月热点的数据的掌握。TrendRadar则更强调时效性和推送性，旨在帮助我们抓住每日的重点。二者有相同之处。在hot radar基础功能完成后我们可能会考虑加入每日抓取及更新、推送功能的实现。
+
+### 2026-12-29 · W3 Hacker News 接入
+
+**工作进展**：新增 HN Algolia 抓取层、字段标准化和入库入口；5 个关键词各取前 100 条，按 objectID 去重后 495 条入库，全部在时间窗内，5 条 HN gold 全部在库。新增 HN 单测，全量 32 条测试通过，并更新 `docs/w3_report.md`。
 
 **记忆点**：
