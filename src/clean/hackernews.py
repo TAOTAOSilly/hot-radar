@@ -2,24 +2,13 @@
 
 from __future__ import annotations
 
-import re
 import time
 from collections.abc import Mapping
-from html import unescape
 from typing import Any
 
+from .text import html_to_text
+
 REQUIRED_FIELDS = ("objectID", "title", "created_at_i")
-
-_TAG_RE = re.compile(r"<[^>]+>")
-_WHITESPACE_RE = re.compile(r"\s+")
-
-
-def html_to_text(fragment: Any) -> str:
-    """去掉 Algolia 返回的 HTML 标签，再压缩空白。"""
-    if not isinstance(fragment, str) or not fragment:
-        return ""
-    text = unescape(_TAG_RE.sub(" ", fragment))
-    return _WHITESPACE_RE.sub(" ", text).strip()
 
 
 def normalize_hackernews_story(

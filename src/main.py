@@ -9,9 +9,11 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from .clean.bilibili import normalize_bilibili_video
 from .clean.github import normalize_github_repo
 from .clean.hackernews import normalize_hackernews_story
 from .config import (
+    BILIBILI_SEARCH_QUERIES,
     GITHUB_DEFAULT_KEYWORD,
     GITHUB_SEARCH_TERMS,
     HACKERNEWS_SEARCH_QUERIES,
@@ -25,6 +27,10 @@ from .db import (
     count_items,
     init_db,
     upsert_items,
+)
+from .fetch.bilibili import (
+    BilibiliAPIError,
+    fetch_bilibili_videos,
 )
 from .fetch.github import (
     GitHubAPIError,
@@ -50,7 +56,12 @@ def _prepare_records(
     outside_window = 0
     invalid = 0
     for item in items:
-        raw_id = item.get("id", item.get("objectID")) if isinstance(item, Mapping) else None
+        raw_id = None
+        if isinstance(item, Mapping):
+            for key in ("id", "objectID", "bvid"):
+                if item.get(key) is not None:
+                    raw_id = item[key]
+                    break
         try:
             record = normalizer(item, fetched_at=fetched_at)
         except (TypeError, ValueError) as exc:
@@ -173,11 +184,42 @@ def ingest_hackernews_backfill(
     }
 
 
+def ingest_bilibili_backfill(
+    queries: tuple[str, ...] = BILIBILI_SEARCH_QUERIES,
+    pages: int = 1,
+    db_path: str | Path = DEFAULT_DB_PATH,
+) -> dict[str, int]:
+    """按多个关键词回填 B站视频：抓取、过滤时间窗、标准化并 upsert。"""
+    videos = fetch_bilibili_videos(queries=queries, pages=pages)
+    fetched_at = int(time.time())
+    records, outside_window, invalid = _prepare_records(
+        videos, normalize_bilibili_video, "bilibili", fetched_at
+    )
+
+    conn = connect_db(db_path)
+    try:
+        init_db(conn)
+        processed = upsert_items(conn, records)
+        bilibili_rows = count_items(conn, "bilibili")
+    finally:
+        conn.close()
+
+    return {
+        "queries": len(queries),
+        "raw_unique": len(videos),
+        "in_window": len(records),
+        "out_of_window": outside_window,
+        "invalid": invalid,
+        "upserted": processed,
+        "bilibili_rows": bilibili_rows,
+    }
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="hot-radar 多来源数据回填")
     parser.add_argument(
         "--source",
-        choices=("github", "hackernews"),
+        choices=("github", "hackernews", "bilibili"),
         default="github",
         help="要回填的来源（默认 github）",
     )
@@ -186,7 +228,21 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    if args.source == "hackernews":
+    if args.source == "bilibili":
+        try:
+            summary = ingest_bilibili_backfill(pages=args.pages)
+        except BilibiliAPIError as exc:
+            raise SystemExit(f"B站请求失败：{exc}") from exc
+        keys = (
+            "queries",
+            "raw_unique",
+            "in_window",
+            "out_of_window",
+            "invalid",
+            "upserted",
+            "bilibili_rows",
+        )
+    elif args.source == "hackernews":
         try:
             summary = ingest_hackernews_backfill(
                 pages=args.pages,

@@ -5,6 +5,7 @@ from datetime import date, datetime, timezone
 
 from src import config
 from src import main as main_module
+from src.fetch import bilibili as bilibili_module
 from src.fetch import github as github_module
 from src.fetch import hackernews as hackernews_module
 
@@ -44,6 +45,10 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(
             hackernews_module.DEFAULT_QUERIES,
             config.HACKERNEWS_SEARCH_QUERIES,
+        )
+        self.assertEqual(
+            bilibili_module.BILIBILI_SEARCH_QUERIES,
+            config.BILIBILI_SEARCH_QUERIES,
         )
         self.assertEqual(main_module.WINDOW_START_TS, config.WINDOW_START_TS)
         self.assertEqual(main_module.WINDOW_END_TS, config.WINDOW_END_TS)

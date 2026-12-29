@@ -38,3 +38,18 @@ HACKERNEWS_SEARCH_QUERIES = (
     "local LLM",
     "coding agent",
 )
+
+BILIBILI_SEARCH_QUERIES = (
+    "AI时代 数学",
+    "MCP 模型上下文协议",
+    "RAG 大模型私有化",
+    "Qwen4 本地部署",
+    "编码智能体",
+    "AI Agent",
+    "智能体记忆",
+    "智能体记忆系统",
+    "本地大模型 部署",
+    "MCP",
+    "RAG",
+    "PyCharm JetBrains Air",
+)

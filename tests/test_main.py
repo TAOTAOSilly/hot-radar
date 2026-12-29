@@ -11,11 +11,13 @@ from unittest.mock import patch
 from src import main as main_module
 from src.clean.github import normalize_github_repo
 from src.db import connect_db, init_db, upsert_items
+from src.fetch.bilibili import BilibiliAPIError
 from src.fetch.github import GitHubAPIError
 from src.fetch.hackernews import HackerNewsAPIError
 from src.main import (
     WINDOW_END_TS,
     WINDOW_START_TS,
+    ingest_bilibili_backfill,
     ingest_github_backfill,
     ingest_github_page,
     ingest_hackernews_backfill,
@@ -45,6 +47,16 @@ def make_hackernews_story(
         "story_text": None,
         "created_at_i": published_at,
         "points": 10,
+    }
+
+
+def make_bilibili_video(bvid: str, published_at: int) -> dict[str, object]:
+    return {
+        "bvid": bvid,
+        "title": f"Video {bvid}",
+        "description": f"Description {bvid}",
+        "pubdate": published_at,
+        "play": 123,
     }
 
 
@@ -180,6 +192,53 @@ class IngestTests(unittest.TestCase):
                 [("github", 1), ("hackernews", 1)],
             )
             self.assertEqual(fetched_at, 1800000200)
+
+    def test_bilibili_backfill_filters_window_skips_invalid_and_writes_rows(self):
+        before = make_bilibili_video("BVbefore", WINDOW_START_TS - 1)
+        in_start = make_bilibili_video("BVinStart", WINDOW_START_TS)
+        bad = make_bilibili_video("BVbad", WINDOW_START_TS)
+        del bad["title"]
+        in_end = make_bilibili_video("BVinEnd", WINDOW_END_TS - 1)
+        at_end = make_bilibili_video("BVatEnd", WINDOW_END_TS)
+        with TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "hot_radar.db"
+            with (
+                patch.object(
+                    main_module,
+                    "fetch_bilibili_videos",
+                    return_value=[before, in_start, bad, in_end, at_end],
+                ) as fetch,
+                patch.object(main_module.time, "time", return_value=1800000000),
+                self.assertLogs("src.main", level="WARNING") as logs,
+            ):
+                summary = ingest_bilibili_backfill(
+                    queries=("x", "y"), pages=2, db_path=db_path
+                )
+
+            fetch.assert_called_once_with(queries=("x", "y"), pages=2)
+            self.assertEqual(
+                summary,
+                {
+                    "queries": 2,
+                    "raw_unique": 5,
+                    "in_window": 2,
+                    "out_of_window": 2,
+                    "invalid": 1,
+                    "upserted": 2,
+                    "bilibili_rows": 2,
+                },
+            )
+            self.assertIn("bilibili", logs.output[0])
+            self.assertIn("BVbad", logs.output[0])
+
+            conn = connect_db(db_path)
+            try:
+                rows = conn.execute(
+                    "SELECT source_id FROM items ORDER BY source_id"
+                ).fetchall()
+            finally:
+                conn.close()
+            self.assertEqual([row[0] for row in rows], ["BVinEnd", "BVinStart"])
 
     def test_github_backfill_filters_window_and_passes_fetch_options(self):
         repos = [
@@ -471,8 +530,43 @@ class CliTests(unittest.TestCase):
             [f"{key}: {value}" for key, value in summary.items()],
         )
 
+    def test_bilibili_source_passes_pages_and_prints_summary(self):
+        summary = {
+            "queries": 10,
+            "raw_unique": 100,
+            "in_window": 95,
+            "out_of_window": 4,
+            "invalid": 1,
+            "upserted": 95,
+            "bilibili_rows": 95,
+        }
+        output = StringIO()
+        with (
+            patch.object(
+                main_module,
+                "ingest_bilibili_backfill",
+                return_value=summary,
+            ) as ingest,
+            patch.object(main_module.logging, "basicConfig"),
+            redirect_stdout(output),
+        ):
+            main_module.main(["--source", "bilibili", "--pages", "2"])
+
+        ingest.assert_called_once_with(pages=2)
+        self.assertEqual(
+            output.getvalue().splitlines(),
+            [f"{key}: {value}" for key, value in summary.items()],
+        )
+
     def test_api_errors_become_readable_system_exit(self):
         cases = (
+            (
+                "bilibili",
+                ["--source", "bilibili"],
+                "ingest_bilibili_backfill",
+                BilibiliAPIError("boom"),
+                "B站请求失败：boom",
+            ),
             (
                 "hackernews",
                 ["--source", "hackernews"],
