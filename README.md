@@ -25,4 +25,4 @@
 
 ## 当前进度
 
-GitHub 近三个月数据回填已经跑通：6 个关键词、531 条仓库入库；Hacker News、B站、去重 v1、BM25 检索与评测在后续阶段完成。数据与字段说明见 [docs/schema.md](docs/schema.md)，最近一份回填报告见 [docs/w2_report.md](docs/w2_report.md)。
+GitHub 近三个月数据回填已经跑通：6 个关键词、531 条仓库入库。Hacker News 已接入：5 个关键词、495 条 story 入库，5 条 HN gold 全部在库。B站、去重 v1、BM25 检索与评测在后续阶段完成。数据与字段说明见 [docs/schema.md](docs/schema.md)，回填与核验记录见 [docs/w2_report.md](docs/w2_report.md) 和 [docs/w3_report.md](docs/w3_report.md)。
