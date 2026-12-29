@@ -49,6 +49,6 @@
 
 ### 2026-12-29 · W3 Hacker News 接入
 
-**工作进展**：新增 HN Algolia 抓取层、字段标准化和入库入口；5 个关键词各取前 100 条，按 objectID 去重后 495 条入库，全部在时间窗内，5 条 HN gold 全部在库。更新 `docs/w3_report.md`；随后按 W3 测试意见补强：修复 HN 单页的 1000 条分页上限，新增 `tests/test_main.py` 并扩展 HN 单测，全量 55 条测试通过，结论见 `docs/w3_test_review.md`。
+**工作进展**：新增 HN Algolia 抓取层、字段标准化和入库入口；5 个关键词各取前 100 条，按 objectID 去重后 495 条入库，全部在时间窗内，5 条 HN gold 全部在库。更新 `docs/w3_report.md`；随后按 W3 测试意见补强：修复 HN 单页的 1000 条分页上限，新增 `tests/test_main.py` 并扩展 HN 单测，全量 55 条测试通过，结论见 `docs/w3_test_review.md`。之后完成两个 P1：新增 `src/config.py` 统一时间窗、关键词和默认参数；逐条容错跳过坏记录并统计 `invalid`，`ingest_github_page` 也统一过滤；新增一致性/容错测试，全量 61 条通过。
 
 **记忆点**：

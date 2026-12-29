@@ -87,6 +87,7 @@ class IngestTests(unittest.TestCase):
                     "raw_unique": 4,
                     "in_window": 2,
                     "out_of_window": 2,
+                    "invalid": 0,
                     "upserted": 2,
                     "hackernews_rows": 2,
                 },
@@ -220,6 +221,7 @@ class IngestTests(unittest.TestCase):
                     "raw_unique": 4,
                     "in_window": 2,
                     "out_of_window": 2,
+                    "invalid": 0,
                     "upserted": 2,
                     "github_rows": 2,
                 },
@@ -239,6 +241,112 @@ class IngestTests(unittest.TestCase):
                 [("2", WINDOW_START_TS), ("3", WINDOW_END_TS - 1)],
             )
             self.assertEqual([row["fetched_at"] for row in rows], [1800000000] * 2)
+
+    def test_github_backfill_skips_invalid_records_and_keeps_valid_ones(self):
+        bad = make_github_repo(100, WINDOW_START_TS)
+        del bad["full_name"]
+        valid = make_github_repo(101, WINDOW_START_TS)
+        outside = make_github_repo(102, WINDOW_END_TS)
+        with TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "hot_radar.db"
+            with (
+                patch.object(
+                    main_module,
+                    "fetch_github_repositories",
+                    return_value=[bad, valid, outside],
+                ),
+                patch.object(main_module.time, "time", return_value=1800000000),
+                self.assertLogs("src.main", level="WARNING") as logs,
+            ):
+                summary = ingest_github_backfill(
+                    terms=("a",), pages=1, per_page=10, db_path=db_path
+                )
+
+            self.assertEqual(summary["raw_unique"], 3)
+            self.assertEqual(summary["in_window"], 1)
+            self.assertEqual(summary["out_of_window"], 1)
+            self.assertEqual(summary["invalid"], 1)
+            self.assertEqual(summary["upserted"], 1)
+            self.assertEqual(summary["github_rows"], 1)
+            self.assertIn("github", logs.output[0])
+            self.assertIn("100", logs.output[0])
+
+            conn = connect_db(db_path)
+            try:
+                rows = conn.execute("SELECT source_id FROM items").fetchall()
+            finally:
+                conn.close()
+            self.assertEqual([row[0] for row in rows], ["101"])
+
+    def test_hackernews_backfill_skips_invalid_records_and_keeps_valid_ones(self):
+        bad = make_hackernews_story("bad", WINDOW_START_TS)
+        del bad["title"]
+        valid = make_hackernews_story("good", WINDOW_START_TS)
+        outside = make_hackernews_story("late", WINDOW_END_TS)
+        with TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "hot_radar.db"
+            with (
+                patch.object(
+                    main_module,
+                    "fetch_hackernews_stories",
+                    return_value=[bad, valid, outside],
+                ),
+                patch.object(main_module.time, "time", return_value=1800000000),
+                self.assertLogs("src.main", level="WARNING") as logs,
+            ):
+                summary = ingest_hackernews_backfill(
+                    queries=("a",), pages=1, hits_per_page=10, db_path=db_path
+                )
+
+            self.assertEqual(summary["raw_unique"], 3)
+            self.assertEqual(summary["in_window"], 1)
+            self.assertEqual(summary["out_of_window"], 1)
+            self.assertEqual(summary["invalid"], 1)
+            self.assertEqual(summary["upserted"], 1)
+            self.assertEqual(summary["hackernews_rows"], 1)
+            self.assertIn("hackernews", logs.output[0])
+            self.assertIn("bad", logs.output[0])
+
+            conn = connect_db(db_path)
+            try:
+                rows = conn.execute("SELECT source_id FROM items").fetchall()
+            finally:
+                conn.close()
+            self.assertEqual([row[0] for row in rows], ["good"])
+
+    def test_github_page_applies_window_and_skips_invalid_records(self):
+        good = make_github_repo(11, WINDOW_START_TS)
+        bad = make_github_repo(12, WINDOW_START_TS)
+        del bad["full_name"]
+        outside = make_github_repo(13, WINDOW_END_TS)
+        payload = {
+            "total_count": 99,
+            "incomplete_results": False,
+            "items": [good, bad, outside],
+        }
+        with TemporaryDirectory() as temp_dir:
+            db_path = Path(temp_dir) / "hot_radar.db"
+            with (
+                patch.object(
+                    main_module, "search_github_page", return_value=payload
+                ),
+                patch.object(main_module.time, "time", return_value=1800000000),
+                self.assertLogs("src.main", level="WARNING"),
+            ):
+                summary = ingest_github_page(db_path=db_path)
+
+            self.assertEqual(
+                summary,
+                {
+                    "api_total_count": 99,
+                    "fetched": 3,
+                    "in_window": 1,
+                    "out_of_window": 1,
+                    "invalid": 1,
+                    "processed": 1,
+                    "github_rows": 1,
+                },
+            )
 
     def test_github_page_ingestion_writes_records_and_returns_summary(self):
         repo = make_github_repo(7, WINDOW_START_TS)
@@ -274,6 +382,9 @@ class IngestTests(unittest.TestCase):
                 {
                     "api_total_count": 123,
                     "fetched": 1,
+                    "in_window": 1,
+                    "out_of_window": 0,
+                    "invalid": 0,
                     "processed": 1,
                     "github_rows": 1,
                 },
@@ -300,6 +411,7 @@ class CliTests(unittest.TestCase):
             "raw_unique": 30,
             "in_window": 25,
             "out_of_window": 5,
+            "invalid": 0,
             "upserted": 25,
             "hackernews_rows": 25,
         }
@@ -337,6 +449,7 @@ class CliTests(unittest.TestCase):
             "raw_unique": 531,
             "in_window": 531,
             "out_of_window": 0,
+            "invalid": 0,
             "upserted": 531,
             "github_rows": 531,
         }

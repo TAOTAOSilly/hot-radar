@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
 from typing import Any
 
 import requests
 
+from ..config import (
+    HACKERNEWS_SEARCH_QUERIES as DEFAULT_QUERIES,
+    WINDOW_END_TS,
+    WINDOW_START_TS,
+)
+
 API_URL = "https://hn.algolia.com/api/v1/search"
-WINDOW_START_TS = int(datetime(2026, 9, 24, tzinfo=timezone.utc).timestamp())
-WINDOW_END_TS = int(datetime(2026, 12, 24, tzinfo=timezone.utc).timestamp())
-DEFAULT_QUERIES = ("AI memory", "MCP", "RAG", "local LLM", "coding agent")
 DEFAULT_HITS_PER_PAGE = 100
 
 logger = logging.getLogger(__name__)

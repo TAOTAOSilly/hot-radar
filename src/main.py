@@ -5,11 +5,20 @@ from __future__ import annotations
 import argparse
 import logging
 import time
-from datetime import date, datetime, timezone
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from typing import Any
 
 from .clean.github import normalize_github_repo
 from .clean.hackernews import normalize_hackernews_story
+from .config import (
+    GITHUB_DEFAULT_KEYWORD,
+    GITHUB_SEARCH_TERMS,
+    HACKERNEWS_SEARCH_QUERIES,
+    WINDOW_END_TS,
+    WINDOW_START_TS,
+    is_in_window,
+)
 from .db import (
     DEFAULT_DB_PATH,
     connect_db,
@@ -18,31 +27,47 @@ from .db import (
     upsert_items,
 )
 from .fetch.github import (
-    DEFAULT_END_DATE,
-    DEFAULT_KEYWORD,
-    DEFAULT_SEARCH_TERMS,
-    DEFAULT_START_DATE,
     GitHubAPIError,
     fetch_github_repositories,
     search_github_page,
 )
 from .fetch.hackernews import (
-    DEFAULT_QUERIES as HN_DEFAULT_QUERIES,
     HackerNewsAPIError,
     fetch_hackernews_stories,
 )
 
-
-def _utc_midnight(day: date) -> int:
-    return int(datetime(day.year, day.month, day.day, tzinfo=timezone.utc).timestamp())
+logger = logging.getLogger(__name__)
 
 
-WINDOW_START_TS = _utc_midnight(DEFAULT_START_DATE)
-WINDOW_END_TS = _utc_midnight(DEFAULT_END_DATE)
+def _prepare_records(
+    items: Sequence[Mapping[str, Any]],
+    normalizer: Callable[..., dict[str, Any]],
+    source: str,
+    fetched_at: int,
+) -> tuple[list[dict[str, Any]], int, int]:
+    """逐条标准化并过滤时间窗；坏记录只记警告，不中断整批。"""
+    records: list[dict[str, Any]] = []
+    outside_window = 0
+    invalid = 0
+    for item in items:
+        raw_id = item.get("id", item.get("objectID")) if isinstance(item, Mapping) else None
+        try:
+            record = normalizer(item, fetched_at=fetched_at)
+        except (TypeError, ValueError) as exc:
+            invalid += 1
+            logger.warning(
+                "跳过无效的 %s 记录 source_id=%r：%s", source, raw_id, exc
+            )
+            continue
+        if not is_in_window(record["published_at"]):
+            outside_window += 1
+            continue
+        records.append(record)
+    return records, outside_window, invalid
 
 
 def ingest_github_page(
-    keyword: str = DEFAULT_KEYWORD,
+    keyword: str = GITHUB_DEFAULT_KEYWORD,
     page: int = 1,
     per_page: int = 3,
     db_path: str | Path = DEFAULT_DB_PATH,
@@ -50,10 +75,10 @@ def ingest_github_page(
     """抓取一页 GitHub 搜索结果，标准化后 upsert 进 SQLite。"""
     payload = search_github_page(keyword=keyword, page=page, per_page=per_page)
     fetched_at = int(time.time())
-    records = [
-        normalize_github_repo(repo, fetched_at=fetched_at)
-        for repo in payload["items"]
-    ]
+    items = payload["items"]
+    records, outside_window, invalid = _prepare_records(
+        items, normalize_github_repo, "github", fetched_at
+    )
 
     conn = connect_db(db_path)
     try:
@@ -65,14 +90,17 @@ def ingest_github_page(
 
     return {
         "api_total_count": int(payload.get("total_count") or 0),
-        "fetched": len(records),
+        "fetched": len(items),
+        "in_window": len(records),
+        "out_of_window": outside_window,
+        "invalid": invalid,
         "processed": processed,
         "github_rows": github_rows,
     }
 
 
 def ingest_github_backfill(
-    terms: tuple[str, ...] = DEFAULT_SEARCH_TERMS,
+    terms: tuple[str, ...] = GITHUB_SEARCH_TERMS,
     pages: int = 1,
     per_page: int = 100,
     db_path: str | Path = DEFAULT_DB_PATH,
@@ -86,14 +114,9 @@ def ingest_github_backfill(
         token=token,
     )
     fetched_at = int(time.time())
-    records: list[dict[str, object]] = []
-    outside_window = 0
-    for repo in repos:
-        record = normalize_github_repo(repo, fetched_at=fetched_at)
-        if WINDOW_START_TS <= record["published_at"] < WINDOW_END_TS:
-            records.append(record)
-        else:
-            outside_window += 1
+    records, outside_window, invalid = _prepare_records(
+        repos, normalize_github_repo, "github", fetched_at
+    )
 
     conn = connect_db(db_path)
     try:
@@ -108,13 +131,14 @@ def ingest_github_backfill(
         "raw_unique": len(repos),
         "in_window": len(records),
         "out_of_window": outside_window,
+        "invalid": invalid,
         "upserted": processed,
         "github_rows": github_rows,
     }
 
 
 def ingest_hackernews_backfill(
-    queries: tuple[str, ...] = HN_DEFAULT_QUERIES,
+    queries: tuple[str, ...] = HACKERNEWS_SEARCH_QUERIES,
     pages: int = 1,
     hits_per_page: int = 100,
     db_path: str | Path = DEFAULT_DB_PATH,
@@ -126,14 +150,9 @@ def ingest_hackernews_backfill(
         hits_per_page=hits_per_page,
     )
     fetched_at = int(time.time())
-    records: list[dict[str, object]] = []
-    outside_window = 0
-    for story in stories:
-        record = normalize_hackernews_story(story, fetched_at=fetched_at)
-        if WINDOW_START_TS <= record["published_at"] < WINDOW_END_TS:
-            records.append(record)
-        else:
-            outside_window += 1
+    records, outside_window, invalid = _prepare_records(
+        stories, normalize_hackernews_story, "hackernews", fetched_at
+    )
 
     conn = connect_db(db_path)
     try:
@@ -148,6 +167,7 @@ def ingest_hackernews_backfill(
         "raw_unique": len(stories),
         "in_window": len(records),
         "out_of_window": outside_window,
+        "invalid": invalid,
         "upserted": processed,
         "hackernews_rows": hackernews_rows,
     }
@@ -174,13 +194,29 @@ def main(argv: list[str] | None = None) -> None:
             )
         except HackerNewsAPIError as exc:
             raise SystemExit(f"Hacker News 请求失败：{exc}") from exc
-        keys = ("queries", "raw_unique", "in_window", "out_of_window", "upserted", "hackernews_rows")
+        keys = (
+            "queries",
+            "raw_unique",
+            "in_window",
+            "out_of_window",
+            "invalid",
+            "upserted",
+            "hackernews_rows",
+        )
     else:
         try:
             summary = ingest_github_backfill(pages=args.pages, per_page=args.per_page)
         except GitHubAPIError as exc:
             raise SystemExit(f"GitHub 请求失败：{exc}") from exc
-        keys = ("terms", "raw_unique", "in_window", "out_of_window", "upserted", "github_rows")
+        keys = (
+            "terms",
+            "raw_unique",
+            "in_window",
+            "out_of_window",
+            "invalid",
+            "upserted",
+            "github_rows",
+        )
 
     for key in keys:
         print(f"{key}: {summary[key]}")

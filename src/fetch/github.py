@@ -13,19 +13,15 @@ from typing import Any
 
 import requests
 
-API_URL = "https://api.github.com/search/repositories"
-DEFAULT_START_DATE = date(2026, 9, 24)
-DEFAULT_END_DATE = date(2026, 12, 24)
-DEFAULT_KEYWORD = '"MCP server" in:description'
-DEFAULT_PER_PAGE = 3
-DEFAULT_SEARCH_TERMS = (
-    "mcp",
-    '"AI memory"',
-    '"coding agent"',
-    "RAG",
-    '"local LLM"',
-    "agent",
+from ..config import (
+    GITHUB_DEFAULT_KEYWORD as DEFAULT_KEYWORD,
+    GITHUB_SEARCH_TERMS as DEFAULT_SEARCH_TERMS,
+    WINDOW_END_DATE as DEFAULT_END_DATE,
+    WINDOW_START_DATE as DEFAULT_START_DATE,
 )
+
+API_URL = "https://api.github.com/search/repositories"
+DEFAULT_PER_PAGE = 3
 
 logger = logging.getLogger(__name__)
 
